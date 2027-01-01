@@ -101,9 +101,6 @@ def main():
     if len(sys.argv) == 2 and sys.argv[1].lower() in GENRES:
         search_online(GENRES[sys.argv[1].lower()])
         return
-    if len(sys.argv) > 2 and sys.argv[1] == "radio":
-        play_radio(" ".join(sys.argv[2:]))
-        return
     if len(sys.argv) > 2 and sys.argv[1] == "search":
         search_online(" ".join(sys.argv[2:]))
         return
@@ -166,14 +163,6 @@ def search_online(query: str):
         ["yt-dlp", f"scsearch10:{query}", "--flat-playlist",
          "--dump-json", "--no-warnings"],
         capture_output=True, text=True)
-    if not proc.stdout.strip():
-        # not on SoundCloud (many Persian artists aren't) - try YouTube
-        yt = subprocess.run(
-            ["yt-dlp", f"ytsearch10:{query}", "--flat-playlist",
-             "--dump-json", "--no-warnings"],
-            capture_output=True, text=True)
-        if yt.stdout.strip():
-            proc = yt
     if not proc.stdout.strip() and " " in query:
         # SoundCloud search is picky; retry with the first words only
         short = " ".join(query.split()[:2])
@@ -189,8 +178,6 @@ def search_online(query: str):
                                 info.get("webpage_url") or info["url"]))
         except Exception:
             pass
-    if not results:
-        results = search_archive(query)
     if not results:
         print("  Nothing found. Your VPN may be blocking SoundCloud - try toggling it.")
         return
@@ -236,94 +223,6 @@ def search_online(query: str):
                 index = (index + 1) % len(results)
 
 
-
-def search_archive(query: str):
-    """Archive.org audio search - free, no account, no VPN."""
-    import json as _json
-    import urllib.parse
-    import urllib.request
-    params = urllib.parse.urlencode({
-        "q": f"{query} AND mediatype:audio",
-        "fl[]": ["identifier", "title"],
-        "rows": 10, "output": "json"})
-    url = f"https://archive.org/advancedsearch.php?{params}"
-    req = urllib.request.Request(url, headers={"User-Agent": "neonamp/1.0"})
-    try:
-        data = _json.loads(urllib.request.urlopen(req, timeout=15).read())
-        docs = data["response"]["docs"]
-    except Exception:
-        return []
-    results = []
-    for doc in docs:
-        ident = doc.get("identifier")
-        if not ident:
-            continue
-        try:
-            meta = _json.loads(urllib.request.urlopen(
-                f"https://archive.org/metadata/{ident}", timeout=15).read())
-            files = [f["name"] for f in meta.get("files", [])
-                     if f["name"].lower().endswith((".mp3", ".ogg", ".m4a"))]
-            if files:
-                results.append((str(doc.get("title", ident))[:60],
-                                f"https://archive.org/download/{ident}/{files[0]}"))
-        except Exception:
-            pass
-    return results
-
-
-def play_radio(query: str):
-    """Internet radio via Radio Browser - free, no account, no VPN."""
-    import json as _json
-    import urllib.parse
-    import urllib.request
-    print(f"{CYAN}  searching radio: {query}{RESET}")
-    stations = None
-    for host in ("de1", "de2", "nl1", "at1"):
-        url = (f"https://{host}.api.radio-browser.info/json/stations/search?"
-               + urllib.parse.urlencode({"name": query, "limit": 10,
-                                         "order": "clickcount", "reverse": "true"}))
-        req = urllib.request.Request(url, headers={"User-Agent": "neonamp/1.0"})
-        try:
-            stations = _json.loads(urllib.request.urlopen(req, timeout=20).read())
-            break
-        except Exception:
-            continue
-    if stations is None:
-        print("  Radio search failed, try again in a moment.")
-        return
-    stations = [s for s in stations if s.get("url_resolved")]
-    if not stations:
-        print("  No stations found.")
-        return
-    for i, s in enumerate(stations, 1):
-        print(f"  {CYAN}{i}.{RESET} {s['name'][:55]} {DIM}{s.get('country','')}{RESET}")
-    choice = input(f"\n  {DIM}pick a number (enter = 1): {RESET}").strip()
-    index = int(choice) - 1 if choice.isdigit() else 0
-    station = stations[index]
-    print(f"{PINK}{BOLD}  ♪ {station['name']}{RESET}")
-    print(f"  {equalizer()}")
-    print(f"  {DIM}ctrl+c to stop{RESET}")
-    if shutil.which("mpv"):
-        subprocess.run(["mpv", "--no-video", station["url_resolved"]])
-    else:
-        print("  Install mpv: pkg install mpv")
-
-GENRES = {
-    "lofi": "lofi hip hop chill beats",
-    "hiphop": "hip hop rap",
-    "jazz": "jazz smooth",
-    "rock": "rock",
-    "metal": "metal",
-    "pop": "pop hits",
-    "electronic": "electronic dance",
-    "phonk": "phonk drift",
-    "anime": "anime opening",
-    "japanese": "japanese city pop",
-    "persian": "persian pop",
-    "classical": "classical piano",
-    "ambient": "ambient dark",
-    "synthwave": "synthwave cyberpunk",
-}
 
 
 def genre_menu():
