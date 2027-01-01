@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""neonamp - a neon music player for your terminal.
+
+Plays audio files from a folder with a cyberpunk now-playing screen:
+animated equalizer bars, track list and keyboard controls.
+
+  neonamp ~/storage/music     play a folder
+  neonamp song.mp3            play one file
+
+Keys: space pause/resume · n next · p previous · q quit
+
+Uses mpv if available, otherwise ffplay, otherwise termux-media-player.
+"""
+
+import os
+import random
+import shutil
+import subprocess
+import sys
+import termios
+import time
+import tty
+from pathlib import Path
+
+AUDIO = {".mp3", ".m4a", ".ogg", ".flac", ".wav", ".opus", ".aac"}
+
+PINK = "\033[38;5;201m"
+CYAN = "\033[38;5;51m"
+PURPLE = "\033[38;5;141m"
+GREEN = "\033[38;5;46m"
+DIM = "\033[38;5;240m"
+BOLD = "\033[1m"
+RESET = "\033[0m"
+HIDE, SHOW = "\033[?25l", "\033[?25h"
+HOME, CLEAR = "\033[H", "\033[2J"
+
+BANNER = "  ♪ NEONAMP ♪"
+
+
+def find_tracks(target: Path) -> list[Path]:
+    if target.is_file():
+        return [target]
+    return sorted(p for p in target.rglob("*") if p.suffix.lower() in AUDIO)
+
+
+def player_cmd(path: Path) -> list[str] | None:
+    if shutil.which("mpv"):
+        return ["mpv", "--no-video", "--really-quiet", str(path)]
+    if shutil.which("ffplay"):
+        return ["ffplay", "-nodisp", "-autoexit", "-loglevel", "quiet", str(path)]
+    if shutil.which("termux-media-player"):
+        return ["termux-media-player", "play", str(path)]
+    return None
+
+
+def equalizer(width: int = 36) -> str:
+    bars = "▁▂▃▄▅▆▇█"
+    colors = [CYAN, PURPLE, PINK, GREEN]
+    return "".join(f"{random.choice(colors)}{random.choice(bars)}"
+                   for _ in range(width)) + RESET
+
+
+def draw(tracks, index, paused):
+    print(CLEAR + HOME, end="")
+    print(f"{PINK}{BOLD}{BANNER}{RESET}\n")
+    print(f"  {equalizer()}\n")
+    for i, track in enumerate(tracks):
+        mark = "▶" if i == index else " "
+        color = CYAN + BOLD if i == index else DIM
+        print(f"  {color}{mark} {track.stem[:48]}{RESET}")
+    state = "paused" if paused else "playing"
+    print(f"\n  {DIM}{state} · space pause · n next · p prev · q quit{RESET}")
+
+
+def read_key(timeout=0.12):
+    fd = sys.stdin.fileno()
+    old = termios.tcgetattr(fd)
+    try:
+        tty.setcbreak(fd)
+        import select
+        ready, _, _ = select.select([sys.stdin], [], [], timeout)
+        return sys.stdin.read(1) if ready else ""
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old)
+
+
+def main():
+    target = Path(sys.argv[1]).expanduser() if len(sys.argv) > 1 else Path.cwd()
+    tracks = find_tracks(target)
+    if not tracks:
+        print(f"No audio files found in {target}")
+        return
+    if player_cmd(tracks[0]) is None:
+        print("Install a player first: pkg install mpv  (Termux) or apt install mpv")
+        return
+
+    index, paused, proc = 0, False, None
+    print(HIDE, end="")
+    try:
+        while True:
+            if proc is None:
+                proc = subprocess.Popen(player_cmd(tracks[index]),
+                                        stdout=subprocess.DEVNULL,
+                                        stderr=subprocess.DEVNULL)
+                paused = False
+            draw(tracks, index, paused)
+            key = read_key()
+            if key == "q":
+                break
+            elif key == " ":
+                if proc:
+                    proc.send_signal(19 if not paused else 18)  # SIGSTOP/SIGCONT
+                    paused = not paused
+            elif key in ("n", "p"):
+                if proc:
+                    proc.terminate(); proc = None
+                index = (index + (1 if key == "n" else -1)) % len(tracks)
+            elif proc and proc.poll() is not None and not paused:
+                proc = None
+                index = (index + 1) % len(tracks)
+            time.sleep(0.05)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        if proc:
+            proc.terminate()
+        print(SHOW + CLEAR + HOME, end="")
+        print(f"{PINK}  またね ♪{RESET}\n")
+
+
+if __name__ == "__main__":
+    main()
