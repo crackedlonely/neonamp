@@ -85,6 +85,9 @@ def read_key(timeout=0.12):
 
 
 def main():
+    if len(sys.argv) > 2 and sys.argv[1] == "search":
+        search_online(" ".join(sys.argv[2:]))
+        return
     target = Path(sys.argv[1]).expanduser() if len(sys.argv) > 1 else Path.cwd()
     tracks = find_tracks(target)
     if not tracks:
@@ -128,5 +131,38 @@ def main():
         print(f"{PINK}  またね ♪{RESET}\n")
 
 
+def search_online(query: str):
+    """Search YouTube and stream the top results, cliamp-style."""
+    import json as _json
+    print(f"{CYAN}  searching: {query}{RESET}")
+    proc = subprocess.run(
+        ["yt-dlp", f"ytsearch10:{query}", "--flat-playlist",
+         "--dump-json", "--no-warnings"],
+        capture_output=True, text=True)
+    results = []
+    for line in proc.stdout.splitlines():
+        try:
+            info = _json.loads(line)
+            results.append((info.get("title", "?")[:60], info["url"]))
+        except Exception:
+            pass
+    if not results:
+        print("  Nothing found (is yt-dlp installed? pip install yt-dlp)")
+        return
+    for i, (title, _) in enumerate(results, 1):
+        print(f"  {CYAN}{i}.{RESET} {title}")
+    choice = input(f"\n  {DIM}pick a number (enter = 1): {RESET}").strip()
+    index = int(choice) - 1 if choice.isdigit() else 0
+    title, url = results[index]
+    print(f"{PINK}{BOLD}  ♪ {title}{RESET}")
+    print(f"  {equalizer()}")
+    print(f"  {DIM}ctrl+c to stop{RESET}")
+    if shutil.which("mpv"):
+        subprocess.run(["mpv", "--no-video", url])
+    else:
+        print("  Install mpv to stream: pkg install mpv")
+
+
 if __name__ == "__main__":
     main()
+
