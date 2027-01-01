@@ -166,6 +166,13 @@ def search_online(query: str):
         ["yt-dlp", f"scsearch10:{query}", "--flat-playlist",
          "--dump-json", "--no-warnings"],
         capture_output=True, text=True)
+    if not proc.stdout.strip() and " " in query:
+        # SoundCloud search is picky; retry with the first words only
+        short = " ".join(query.split()[:2])
+        proc = subprocess.run(
+            ["yt-dlp", f"scsearch10:{short}", "--flat-playlist",
+             "--dump-json", "--no-warnings"],
+            capture_output=True, text=True)
     results = []
     for line in proc.stdout.splitlines():
         try:
@@ -174,7 +181,7 @@ def search_online(query: str):
         except Exception:
             pass
     if not results:
-        print("  Nothing found (is yt-dlp installed? pip install yt-dlp)")
+        print("  Nothing found. Try fewer words, or: neonamp search <artist>")
         return
     for i, (title, _) in enumerate(results, 1):
         print(f"  {CYAN}{i}.{RESET} {title}")
