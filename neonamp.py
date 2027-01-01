@@ -185,7 +185,8 @@ def search_online(query: str):
     for line in proc.stdout.splitlines():
         try:
             info = _json.loads(line)
-            results.append((info.get("title", "?")[:60], info["url"]))
+            results.append((info.get("title", "?")[:60],
+                                info.get("webpage_url") or info["url"]))
         except Exception:
             pass
     if not results:
