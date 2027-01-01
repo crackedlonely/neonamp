@@ -189,7 +189,9 @@ def search_online(query: str):
         except Exception:
             pass
     if not results:
-        print("  Nothing found. Try fewer words, or: neonamp search <artist>")
+        results = search_archive(query)
+    if not results:
+        print("  Nothing found anywhere without VPN. Try a genre: neonamp lofi")
         return
     for i, (title, _) in enumerate(results, 1):
         print(f"  {CYAN}{i}.{RESET} {title}")
@@ -215,6 +217,37 @@ def search_online(query: str):
             print("  Could not fetch that track, try another one.")
             return
         subprocess.run(["mpv", "--no-video", str(files[0])])
+def search_archive(query: str):
+    """Archive.org audio search - free, no account, no VPN."""
+    import json as _json
+    import urllib.parse
+    import urllib.request
+    params = urllib.parse.urlencode({
+        "q": f"{query} AND mediatype:audio",
+        "fl[]": ["identifier", "title"],
+        "rows": 10, "output": "json"})
+    url = f"https://archive.org/advancedsearch.php?{params}"
+    req = urllib.request.Request(url, headers={"User-Agent": "neonamp/1.0"})
+    try:
+        data = _json.loads(urllib.request.urlopen(req, timeout=15).read())
+        docs = data["response"]["docs"]
+    except Exception:
+        return []
+    results = []
+    for doc in docs:
+        ident = doc["identifier"]
+        try:
+            meta = _json.loads(urllib.request.urlopen(
+                f"https://archive.org/metadata/{ident}", timeout=15).read())
+            files = [f["name"] for f in meta.get("files", [])
+                     if f["name"].lower().endswith((".mp3", ".ogg", ".m4a"))]
+            if files:
+                results.append((str(doc.get("title", ident))[:60],
+                                f"https://archive.org/download/{ident}/{files[0]}"))
+        except Exception:
+            pass
+    return results
+
 
 def play_radio(query: str):
     """Internet radio via Radio Browser - free, no account, no VPN."""
