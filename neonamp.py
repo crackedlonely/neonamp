@@ -235,7 +235,9 @@ def search_archive(query: str):
         return []
     results = []
     for doc in docs:
-        ident = doc["identifier"]
+        ident = doc.get("identifier")
+        if not ident:
+            continue
         try:
             meta = _json.loads(urllib.request.urlopen(
                 f"https://archive.org/metadata/{ident}", timeout=15).read())
