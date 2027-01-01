@@ -204,19 +204,9 @@ def search_online(query: str):
     if not shutil.which("mpv"):
         print("  Install mpv to stream: pkg install mpv")
         return
-    # mpv's direct YouTube stream often gets HTTP 403; let yt-dlp fetch
-    # the audio first, then play the file.
-    import tempfile
-    with tempfile.TemporaryDirectory() as tmp:
-        out = str(Path(tmp) / "track.%(ext)s")
-        print(f"  {DIM}fetching audio...{RESET}")
-        proc = subprocess.run(
-            ["yt-dlp", "-f", "bestaudio", "-o", out, "--no-warnings", url])
-        files = list(Path(tmp).glob("track.*"))
-        if proc.returncode != 0 or not files:
-            print("  Could not fetch that track, try another one.")
-            return
-        subprocess.run(["mpv", "--no-video", str(files[0])])
+    # stream directly, no download
+    subprocess.run(["mpv", "--no-video", "--really-quiet",
+                    "--ytdl-format=bestaudio", url])
 def search_archive(query: str):
     """Archive.org audio search - free, no account, no VPN."""
     import json as _json
