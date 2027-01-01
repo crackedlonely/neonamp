@@ -166,6 +166,14 @@ def search_online(query: str):
         ["yt-dlp", f"scsearch10:{query}", "--flat-playlist",
          "--dump-json", "--no-warnings"],
         capture_output=True, text=True)
+    if not proc.stdout.strip():
+        # not on SoundCloud (many Persian artists aren't) - try YouTube
+        yt = subprocess.run(
+            ["yt-dlp", f"ytsearch10:{query}", "--flat-playlist",
+             "--dump-json", "--no-warnings"],
+            capture_output=True, text=True)
+        if yt.stdout.strip():
+            proc = yt
     if not proc.stdout.strip() and " " in query:
         # SoundCloud search is picky; retry with the first words only
         short = " ".join(query.split()[:2])
