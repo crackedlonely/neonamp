@@ -191,7 +191,7 @@ def search_online(query: str):
     if not results:
         results = search_archive(query)
     if not results:
-        print("  Nothing found anywhere without VPN. Try a genre: neonamp lofi")
+        print("  Nothing found. Your VPN may be blocking SoundCloud - try toggling it.")
         return
     for i, (title, _) in enumerate(results, 1):
         print(f"  {CYAN}{i}.{RESET} {title}")
