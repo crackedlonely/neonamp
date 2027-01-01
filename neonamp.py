@@ -207,8 +207,15 @@ def search_online(query: str):
         print(f"{PINK}{BOLD}  ♪ {title}{RESET}")
         print(f"  {equalizer(62)}")
         print(f"  {DIM}{'repeat on' if repeat else 'auto-next'} · n next · r repeat · q quit{RESET}")
-        proc = subprocess.Popen(["mpv", "--no-video", "--really-quiet",
-                                 "--ytdl-format=bestaudio", url])
+        proc = subprocess.Popen(["mpv", "--no-video",
+                                 "--ytdl-format=bestaudio", url],
+                                stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL)
+        time.sleep(2)
+        if proc.poll() is not None:
+            print(f"  {DIM}stream failed, skipping...{RESET}")
+            index = (index + 1) % len(results)
+            continue
         action = None
         while proc.poll() is None:
             key = read_key()
