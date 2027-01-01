@@ -257,14 +257,19 @@ def play_radio(query: str):
     import urllib.parse
     import urllib.request
     print(f"{CYAN}  searching radio: {query}{RESET}")
-    url = ("https://de1.api.radio-browser.info/json/stations/search?"
-           + urllib.parse.urlencode({"name": query, "limit": 10,
-                                     "order": "clickcount", "reverse": "true"}))
-    req = urllib.request.Request(url, headers={"User-Agent": "neonamp/1.0"})
-    try:
-        stations = _json.loads(urllib.request.urlopen(req, timeout=10).read())
-    except Exception as exc:
-        print(f"  Radio search failed: {exc}")
+    stations = None
+    for host in ("de1", "de2", "nl1", "at1"):
+        url = (f"https://{host}.api.radio-browser.info/json/stations/search?"
+               + urllib.parse.urlencode({"name": query, "limit": 10,
+                                         "order": "clickcount", "reverse": "true"}))
+        req = urllib.request.Request(url, headers={"User-Agent": "neonamp/1.0"})
+        try:
+            stations = _json.loads(urllib.request.urlopen(req, timeout=20).read())
+            break
+        except Exception:
+            continue
+    if stations is None:
+        print("  Radio search failed, try again in a moment.")
         return
     stations = [s for s in stations if s.get("url_resolved")]
     if not stations:
