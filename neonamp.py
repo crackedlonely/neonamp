@@ -60,7 +60,7 @@ def equalizer(width: int = 36) -> str:
                    for _ in range(width)) + RESET
 
 
-def draw(tracks, index, paused):
+def draw(tracks, index, paused, volume=80):
     print(CLEAR + HOME, end="")
     print(f"{PINK}{BOLD}{BANNER}{RESET}\n")
     print(f"  {equalizer()}\n")
@@ -69,7 +69,7 @@ def draw(tracks, index, paused):
         color = CYAN + BOLD if i == index else DIM
         print(f"  {color}{mark} {track.stem[:48]}{RESET}")
     state = "paused" if paused else "playing"
-    print(f"\n  {DIM}{state} · space pause · n next · p prev · q quit{RESET}")
+    print(f"\n  {DIM}{state} · vol {volume}% · space pause · n/p track · +/- volume · q quit{RESET}")
 
 
 def read_key(timeout=0.12):
@@ -100,7 +100,7 @@ def main():
         print("Install a player first: pkg install mpv  (Termux) or apt install mpv")
         return
 
-    index, paused, proc = 0, False, None
+    index, paused, proc, volume = 0, False, None, 80
     print(HIDE, end="")
     try:
         while True:
@@ -109,7 +109,7 @@ def main():
                                         stdout=subprocess.DEVNULL,
                                         stderr=subprocess.DEVNULL)
                 paused = False
-            draw(tracks, index, paused)
+            draw(tracks, index, paused, volume)
             key = read_key()
             if key == "q":
                 break
@@ -117,6 +117,14 @@ def main():
                 if proc:
                     proc.send_signal(19 if not paused else 18)  # SIGSTOP/SIGCONT
                     paused = not paused
+            elif key in ("+", "="):
+                volume = min(100, volume + 10)
+                subprocess.run(["termux-volume", "music", str(volume // 10)],
+                               capture_output=True)
+            elif key == "-":
+                volume = max(0, volume - 10)
+                subprocess.run(["termux-volume", "music", str(volume // 10)],
+                               capture_output=True)
             elif key in ("n", "p"):
                 if proc:
                     proc.terminate(); proc = None
