@@ -225,6 +225,24 @@ def search_online(query: str):
 
 
 
+GENRES = {
+    "lofi": "lofi hip hop chill beats",
+    "hiphop": "hip hop rap",
+    "jazz": "jazz smooth",
+    "rock": "rock",
+    "metal": "metal",
+    "pop": "pop hits",
+    "electronic": "electronic dance",
+    "phonk": "phonk drift",
+    "anime": "anime opening",
+    "japanese": "japanese city pop",
+    "persian": "persian pop",
+    "classical": "classical piano",
+    "ambient": "ambient dark",
+    "synthwave": "synthwave cyberpunk",
+}
+
+
 def genre_menu():
     for i, line in enumerate(BANNER.strip("\n").split("\n")):
         color = [CYAN, PURPLE, PINK][i % 3]
