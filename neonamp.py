@@ -198,39 +198,26 @@ def search_online(query: str):
         print(f"  {CYAN}{i}.{RESET} {title}")
     choice = input(f"\n  {DIM}pick a number (enter = 1): {RESET}").strip()
     index = int(choice) - 1 if choice.isdigit() else 0
+    title, url = results[index]
+    print(f"{PINK}{BOLD}  ♪ {title}{RESET}")
+    print(f"  {equalizer(62)}")
+    print(f"  {DIM}ctrl+c to stop{RESET}")
     if not shutil.which("mpv"):
         print("  Install mpv to stream: pkg install mpv")
         return
-    # playlist mode: auto-next when a track ends, n = next, r = repeat
-    repeat = False
-    while True:
-        title, url = results[index]
-        print(f"{PINK}{BOLD}  ♪ {title}{RESET}")
-        print(f"  {equalizer(62)}")
-        print(f"  {DIM}{'repeat on' if repeat else 'auto-next'} · n next · r repeat · q quit{RESET}")
-        proc = subprocess.Popen(["mpv", "--no-video",
-                                 "--ytdl-format=bestaudio", url],
-                                stdout=subprocess.DEVNULL,
-                                stderr=subprocess.DEVNULL)
-        time.sleep(2)
-        if proc.poll() is not None:
-            print(f"  {DIM}stream failed, skipping...{RESET}")
-            index = (index + 1) % len(results)
-            continue
-        action = None
-        while proc.poll() is None:
-            key = read_key()
-            if key == "q":
-                proc.terminate(); return
-            elif key == "n":
-                proc.terminate(); action = "next"; break
-            elif key == "r":
-                repeat = not repeat
-                print(f"  {DIM}repeat {'on' if repeat else 'off'}{RESET}")
-            elif key == " ":
-                proc.send_signal(19 if proc.poll() is None else 18)
-        if not repeat:
-            index = (index + 1) % len(results)
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        out = str(Path(tmp) / "track.%(ext)s")
+        print(f"  {DIM}fetching audio...{RESET}")
+        proc = subprocess.run(
+            ["yt-dlp", "-f", "bestaudio", "-o", out, "--no-warnings", url])
+        files = list(Path(tmp).glob("track.*"))
+        if proc.returncode != 0 or not files:
+            print("  Could not fetch that track, try another one.")
+            return
+        subprocess.run(["mpv", "--no-video", str(files[0])])
+
+
 def search_archive(query: str):
     """Archive.org audio search - free, no account, no VPN."""
     import json as _json
