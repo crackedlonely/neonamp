@@ -205,17 +205,15 @@ def search_online(query: str):
     if not shutil.which("mpv"):
         print("  Install mpv to stream: pkg install mpv")
         return
-    import tempfile
-    with tempfile.TemporaryDirectory() as tmp:
-        out = str(Path(tmp) / "track.%(ext)s")
-        print(f"  {DIM}fetching audio...{RESET}")
-        proc = subprocess.run(
-            ["yt-dlp", "-f", "bestaudio", "-o", out, "--no-warnings", url])
-        files = list(Path(tmp).glob("track.*"))
-        if proc.returncode != 0 or not files:
-            print("  Could not fetch that track, try another one.")
-            return
-        subprocess.run(["mpv", "--no-video", str(files[0])])
+    # get the direct stream URL and play it online, no download
+    proc = subprocess.run(
+        ["yt-dlp", "-f", "bestaudio", "-g", "--no-warnings", url],
+        capture_output=True, text=True)
+    stream = proc.stdout.strip().splitlines()
+    if not stream:
+        print("  Could not open that track, try another one.")
+        return
+    subprocess.run(["mpv", "--no-video", "--really-quiet", stream[0]])
 
 
 def search_archive(query: str):
