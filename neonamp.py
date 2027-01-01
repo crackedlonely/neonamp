@@ -85,6 +85,9 @@ def read_key(timeout=0.12):
 
 
 def main():
+    if len(sys.argv) > 2 and sys.argv[1] == "radio":
+        play_radio(" ".join(sys.argv[2:]))
+        return
     if len(sys.argv) > 2 and sys.argv[1] == "search":
         search_online(" ".join(sys.argv[2:]))
         return
@@ -132,11 +135,11 @@ def main():
 
 
 def search_online(query: str):
-    """Search YouTube and stream the top results, cliamp-style."""
+    """Search SoundCloud (no VPN needed) and stream the top results."""
     import json as _json
     print(f"{CYAN}  searching: {query}{RESET}")
     proc = subprocess.run(
-        ["yt-dlp", f"ytsearch10:{query}", "--flat-playlist",
+        ["yt-dlp", f"scsearch10:{query}", "--flat-playlist",
          "--dump-json", "--no-warnings"],
         capture_output=True, text=True)
     results = []
@@ -173,6 +176,38 @@ def search_online(query: str):
             print("  Could not fetch that track, try another one.")
             return
         subprocess.run(["mpv", "--no-video", str(files[0])])
+
+def play_radio(query: str):
+    """Internet radio via Radio Browser - free, no account, no VPN."""
+    import json as _json
+    import urllib.parse
+    import urllib.request
+    print(f"{CYAN}  searching radio: {query}{RESET}")
+    url = ("https://de1.api.radio-browser.info/json/stations/search?"
+           + urllib.parse.urlencode({"name": query, "limit": 10,
+                                     "order": "clickcount", "reverse": "true"}))
+    req = urllib.request.Request(url, headers={"User-Agent": "neonamp/1.0"})
+    try:
+        stations = _json.loads(urllib.request.urlopen(req, timeout=10).read())
+    except Exception as exc:
+        print(f"  Radio search failed: {exc}")
+        return
+    stations = [s for s in stations if s.get("url_resolved")]
+    if not stations:
+        print("  No stations found.")
+        return
+    for i, s in enumerate(stations, 1):
+        print(f"  {CYAN}{i}.{RESET} {s['name'][:55]} {DIM}{s.get('country','')}{RESET}")
+    choice = input(f"\n  {DIM}pick a number (enter = 1): {RESET}").strip()
+    index = int(choice) - 1 if choice.isdigit() else 0
+    station = stations[index]
+    print(f"{PINK}{BOLD}  ♪ {station['name']}{RESET}")
+    print(f"  {equalizer()}")
+    print(f"  {DIM}ctrl+c to stop{RESET}")
+    if shutil.which("mpv"):
+        subprocess.run(["mpv", "--no-video", station["url_resolved"]])
+    else:
+        print("  Install mpv: pkg install mpv")
 
 
 if __name__ == "__main__":
