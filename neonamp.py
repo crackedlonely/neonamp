@@ -198,22 +198,43 @@ def search_online(query: str):
         print(f"  {CYAN}{i}.{RESET} {title}")
     choice = input(f"\n  {DIM}pick a number (enter = 1): {RESET}").strip()
     index = int(choice) - 1 if choice.isdigit() else 0
-    title, url = results[index]
-    print(f"{PINK}{BOLD}  ♪ {title}{RESET}")
-    print(f"  {equalizer(62)}")
-    print(f"  {DIM}ctrl+c to stop{RESET}")
     if not shutil.which("mpv"):
         print("  Install mpv to stream: pkg install mpv")
         return
-    # get the direct stream URL and play it online, no download
-    proc = subprocess.run(
-        ["yt-dlp", "-f", "bestaudio", "-g", "--no-warnings", url],
-        capture_output=True, text=True)
-    stream = proc.stdout.strip().splitlines()
-    if not stream:
-        print("  Could not open that track, try another one.")
-        return
-    subprocess.run(["mpv", "--no-video", "--really-quiet", stream[0]])
+    repeat = False
+    while True:
+        title, url = results[index]
+        print(f"{PINK}{BOLD}  ♪ {title}{RESET}")
+        print(f"  {equalizer(62)}")
+        print(f"  {DIM}{'repeat on' if repeat else 'auto-next'} · n next · p prev · r repeat · q quit{RESET}")
+        proc_url = subprocess.run(
+            ["yt-dlp", "-f", "bestaudio", "-g", "--no-warnings", url],
+            capture_output=True, text=True)
+        stream = proc_url.stdout.strip().splitlines()
+        if not stream:
+            print("  Could not open that track, skipping...")
+            index = (index + 1) % len(results)
+            continue
+        proc = subprocess.Popen(["mpv", "--no-video", "--really-quiet", stream[0]])
+        while proc.poll() is None:
+            key = read_key()
+            if key == "q":
+                proc.terminate(); return
+            elif key == "n":
+                proc.terminate()
+                index = (index + 1) % len(results)
+                break
+            elif key == "p":
+                proc.terminate()
+                index = (index - 1) % len(results)
+                break
+            elif key == "r":
+                repeat = not repeat
+                print(f"  {DIM}repeat {'on' if repeat else 'off'}{RESET}")
+        else:
+            if not repeat:
+                index = (index + 1) % len(results)
+
 
 
 def search_archive(query: str):
