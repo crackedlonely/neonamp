@@ -197,16 +197,32 @@ def search_online(query: str):
         print(f"  {CYAN}{i}.{RESET} {title}")
     choice = input(f"\n  {DIM}pick a number (enter = 1): {RESET}").strip()
     index = int(choice) - 1 if choice.isdigit() else 0
-    title, url = results[index]
-    print(f"{PINK}{BOLD}  ♪ {title}{RESET}")
-    print(f"  {equalizer()}")
-    print(f"  {DIM}ctrl+c to stop{RESET}")
     if not shutil.which("mpv"):
         print("  Install mpv to stream: pkg install mpv")
         return
-    # stream directly, no download
-    subprocess.run(["mpv", "--no-video", "--really-quiet",
-                    "--ytdl-format=bestaudio", url])
+    # playlist mode: auto-next when a track ends, n = next, r = repeat
+    repeat = False
+    while True:
+        title, url = results[index]
+        print(f"{PINK}{BOLD}  ♪ {title}{RESET}")
+        print(f"  {equalizer(62)}")
+        print(f"  {DIM}{'repeat on' if repeat else 'auto-next'} · n next · r repeat · q quit{RESET}")
+        proc = subprocess.Popen(["mpv", "--no-video", "--really-quiet",
+                                 "--ytdl-format=bestaudio", url])
+        action = None
+        while proc.poll() is None:
+            key = read_key()
+            if key == "q":
+                proc.terminate(); return
+            elif key == "n":
+                proc.terminate(); action = "next"; break
+            elif key == "r":
+                repeat = not repeat
+                print(f"  {DIM}repeat {'on' if repeat else 'off'}{RESET}")
+            elif key == " ":
+                proc.send_signal(19 if proc.poll() is None else 18)
+        if not repeat:
+            index = (index + 1) % len(results)
 def search_archive(query: str):
     """Archive.org audio search - free, no account, no VPN."""
     import json as _json
