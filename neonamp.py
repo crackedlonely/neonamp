@@ -85,6 +85,12 @@ def read_key(timeout=0.12):
 
 
 def main():
+    if len(sys.argv) == 1:
+        genre_menu()
+        return
+    if len(sys.argv) == 2 and sys.argv[1].lower() in GENRES:
+        search_online(GENRES[sys.argv[1].lower()])
+        return
     if len(sys.argv) > 2 and sys.argv[1] == "radio":
         play_radio(" ".join(sys.argv[2:]))
         return
@@ -216,6 +222,38 @@ def play_radio(query: str):
         subprocess.run(["mpv", "--no-video", station["url_resolved"]])
     else:
         print("  Install mpv: pkg install mpv")
+
+GENRES = {
+    "lofi": "lofi hip hop chill beats",
+    "hiphop": "hip hop rap",
+    "jazz": "jazz smooth",
+    "rock": "rock",
+    "metal": "metal",
+    "pop": "pop hits",
+    "electronic": "electronic dance",
+    "phonk": "phonk drift",
+    "anime": "anime opening",
+    "japanese": "japanese city pop",
+    "persian": "persian pop",
+    "classical": "classical piano",
+    "ambient": "ambient dark",
+    "synthwave": "synthwave cyberpunk",
+}
+
+
+def genre_menu():
+    print(f"{PINK}{BOLD}  ♪ NEONAMP ♪{RESET}")
+    names = list(GENRES)
+    for i, name in enumerate(names, 1):
+        print(f"  {CYAN}{i}.{RESET} {name}")
+    choice = input(f"\n  {DIM}pick a genre (number or name): {RESET}").strip().lower()
+    if choice.isdigit() and 1 <= int(choice) <= len(names):
+        genre = names[int(choice) - 1]
+    elif choice in GENRES:
+        genre = choice
+    else:
+        genre = choice or "lofi"
+    search_online(GENRES.get(genre, genre))
 
 
 if __name__ == "__main__":
