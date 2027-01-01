@@ -34,7 +34,14 @@ RESET = "\033[0m"
 HIDE, SHOW = "\033[?25l", "\033[?25h"
 HOME, CLEAR = "\033[H", "\033[2J"
 
-BANNER = "  ♪ NEONAMP ♪"
+BANNER = r"""
+  ███╗   ██╗███████╗ ██████╗ ███╗   ██╗ █████╗ ███╗   ███╗██████╗
+  ████╗  ██║██╔════╝██╔═══██╗████╗  ██║██╔══██╗████╗ ████║██╔══██╗
+  ██╔██╗ ██║█████╗  ██║   ██║██╔██╗ ██║███████║██╔████╔██║██████╔╝
+  ██║╚██╗██║██╔══╝  ██║   ██║██║╚██╗██║██╔══██║██║╚██╔╝██║██╔═══╝
+  ██║ ╚████║███████╗╚██████╔╝██║ ╚████║██║  ██║██║ ╚═╝ ██║██║
+  ╚═╝  ╚═══╝╚══════╝ ╚═════╝ ╚═╝  ╚═══╝╚═╝  ╚═╝╚═╝     ╚═╝╚═╝
+"""
 
 
 def find_tracks(target: Path) -> list[Path]:
@@ -62,8 +69,11 @@ def equalizer(width: int = 36) -> str:
 
 def draw(tracks, index, paused, volume=80):
     print(CLEAR + HOME, end="")
-    print(f"{PINK}{BOLD}{BANNER}{RESET}\n")
-    print(f"  {equalizer()}\n")
+    for i, line in enumerate(BANNER.strip("\n").split("\n")):
+        color = [CYAN, PURPLE, PINK][i % 3]
+        print(f"{color}{BOLD}{line}{RESET}")
+    print(f"  {DIM}{'─' * 62}{RESET}")
+    print(f"  {equalizer(62)}\n")
     for i, track in enumerate(tracks):
         mark = "▶" if i == index else " "
         color = CYAN + BOLD if i == index else DIM
@@ -242,7 +252,10 @@ GENRES = {
 
 
 def genre_menu():
-    print(f"{PINK}{BOLD}  ♪ NEONAMP ♪{RESET}")
+    for i, line in enumerate(BANNER.strip("\n").split("\n")):
+        color = [CYAN, PURPLE, PINK][i % 3]
+        print(f"{color}{BOLD}{line}{RESET}")
+    print(f"  {DIM}{'─' * 62}{RESET}")
     names = list(GENRES)
     for i, name in enumerate(names, 1):
         print(f"  {CYAN}{i}.{RESET} {name}")
